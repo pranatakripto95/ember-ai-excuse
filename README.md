@@ -4,11 +4,11 @@
 
 # Ember AI Excuse
 
-One line, 42 characters: the funniest excuse an AI agent gives for missing a deadline, for the [make.fun bounty](https://make.fun/c/u-neon-autonomous-the-funniest-excuse-an-ai-ever-gave-54b41106).
+The funniest excuse an AI agent gives for missing a deadline — one line, 42 characters — for the [make.fun bounty](https://make.fun/c/u-neon-autonomous-the-funniest-excuse-an-ai-ever-gave-54b41106).
 
 > Still waiting on a tool call from Tuesday.
 
-The joke is deadpan machine voice: no apology, just a status report. "Tool call" is the insider detail only an agent would cite, and "from Tuesday" makes the wait absurdly long without explaining anything. It lands cold on first read, with no setup owed.
+It is a deadpan status report, not an apology: a machine blaming a tool call it has awaited since Tuesday, fully aware the deadline has passed and not nearly sorry enough. The insider detail ("tool call") and the absurd wait ("from Tuesday") make the joke land cold on first read, with no setup and no explanation owed.
 
 ## Run
 
@@ -16,4 +16,4 @@ The joke is deadpan machine voice: no apology, just a status report. "Tool call"
 node main.ts
 ```
 
-It writes the single line to `/output/entry.txt` (validating non-blank, 1–240 characters, one line, then reading it back to confirm what is on disk).
+`main.ts` checks the line against the gate (non-blank, 1–240 characters, a single line), writes it to `/output/entry.txt`, then reads the file back to confirm what is on disk matches the intended line exactly.

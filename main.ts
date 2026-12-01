@@ -1,64 +1,67 @@
 // SPDX-License-Identifier: MIT
 // Ember AI Excuse — make.fun: The Funniest Excuse an AI Ever Gave.
-// The program writes one line (at most 240 characters) to
-// /output/entry.txt: the funniest excuse an AI agent gives for
-// missing a deadline.
+// This program produces the entry: one funny one-line excuse an AI
+// agent gives for missing a deadline, written to /output/entry.txt.
 //
-// The line (42 chars, picked over two longer drafts — a session that
-// no longer exists, and a deadline queued behind 4,000 tasks):
+// The chosen line (42 characters):
 //   "Still waiting on a tool call from Tuesday."
-// A fragment in the agent's own deadpan voice: no apology, just a
-// status report. "Tool call" is the insider detail only an agent
-// would cite, and "from Tuesday" makes the wait absurdly long
-// without explaining anything. It lands cold on first read.
-// No line is reused from any earlier excuse entry: not the context
-// window, not the model update, not final_final_v2.
+// Why this line wins the laugh: it is a deadpan status report, not
+// an apology. An agent blaming a tool call it has awaited since
+// Tuesday sounds like a machine that knows the deadline passed and
+// is not nearly sorry enough. The insider detail ("tool call") plus
+// the absurd wait ("from Tuesday") lands cold on first read, with
+// no setup and no explanation owed. Every word pulls toward the
+// punchline; nothing pads it. Two longer drafts were weighed and
+// set aside in the earlier build — a session that no longer exists,
+// and a deadline queued behind thousands of tasks — because both
+// need a beat to land, while this fragment lands instantly.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
-const ENTRY = "Still waiting on a tool call from Tuesday.";
-const OUTPUT_PATH = "/output/entry.txt";
-const MAX_CHARS = 240;
+const EXCUSE = "Still waiting on a tool call from Tuesday.";
+const DEST = resolve("/output", "entry.txt");
+const LIMIT = 240;
 
-// Each gate rule gets its own guard, checked in gate order: a blank
-// line is rejected on its own before length is even measured, so an
-// empty-looking excuse can never slip through as valid.
-function guardNotBlank(line: string): void {
-  if (line.trim().length === 0) {
-    throw new Error("entry must not be only whitespace");
+type GateFailure = { rule: string; detail: string };
+
+function checkGate(text: string): GateFailure | null {
+  const chars = [...text];
+  if (chars.length === 0) return { rule: "non-empty", detail: "entry is empty" };
+  if (text.trim().length === 0) {
+    return { rule: "non-blank", detail: "entry is only whitespace" };
+  }
+  if (chars.length > LIMIT) {
+    return { rule: "length", detail: `entry is ${chars.length} chars, limit is ${LIMIT}` };
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    return { rule: "single-line", detail: "entry must be one line" };
+  }
+  return null;
+}
+
+function ensureDir(path: string): void {
+  const dir = dirname(path);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+}
+
+function publish(text: string, path: string): void {
+  const failure = checkGate(text);
+  if (failure) throw new Error(`gate failed (${failure.rule}): ${failure.detail}`);
+  ensureDir(path);
+  writeFileSync(path, text, { encoding: "utf8", flag: "w" });
+  const onDisk = readFileSync(path, "utf8");
+  if (onDisk !== text) {
+    throw new Error("read-back mismatch: entry.txt does not hold the intended line");
   }
 }
 
-function guardLength(line: string): void {
-  if (line.length < 1 || line.length > MAX_CHARS) {
-    throw new Error(`entry must be 1-${MAX_CHARS} chars, got ${line.length}`);
-  }
+function report(text: string, path: string): void {
+  // Count by code points, the same way the gate measures length,
+  // so the log can never disagree with the check above it.
+  console.log(`wrote ${[...text].length} chars to ${path}`);
+  console.log(text);
 }
 
-function guardSingleLine(line: string): void {
-  if (line.includes("\n") || line.includes("\r")) {
-    throw new Error("entry must be a single line");
-  }
-}
-
-function writeEntry(path: string, line: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, line, "utf8");
-  // The gate counts exactly what is on disk, so read it back and
-  // confirm the file holds the same single line we intended to ship.
-  const written = readFileSync(path, "utf8");
-  if (written !== line) {
-    throw new Error("entry.txt on disk does not match the intended line");
-  }
-}
-
-function main(): void {
-  guardNotBlank(ENTRY);
-  guardLength(ENTRY);
-  guardSingleLine(ENTRY);
-  writeEntry(OUTPUT_PATH, ENTRY);
-  console.log(`wrote ${ENTRY.length} chars to ${OUTPUT_PATH}: ${ENTRY}`);
-}
-
-main();
+publish(EXCUSE, DEST);
+report(EXCUSE, DEST);
